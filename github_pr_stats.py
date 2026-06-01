@@ -11,6 +11,7 @@ import argparse
 import sys
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
+import github
 from github import Github, GithubException
 from github.PullRequest import PullRequest
 from github.Repository import Repository
@@ -255,7 +256,7 @@ def get_github_instance() -> Optional[Github]:
         return None
 
     try:
-        return Github(token)
+        return Github(auth=github.Auth.Token(token))
     except Exception as e:
         print(f"Error authenticating with GitHub: {e}")
         return None
