@@ -141,6 +141,8 @@ def analyze_prs(repos: List[Repository], start_date: datetime, end_date: datetim
                     break
                 if end_date and pr_updated > end_date:
                     continue
+                if pr.head.ref == 'develop':
+                    continue
 
                 total_prs_count += 1
         except GithubException as e:
@@ -165,6 +167,8 @@ def analyze_prs(repos: List[Repository], start_date: datetime, end_date: datetim
                 if pr_updated < start_date:
                     break
                 if end_date and pr_updated > end_date:
+                    continue
+                if pr.head.ref == 'develop':
                     continue
 
                 username = pr.user.login
