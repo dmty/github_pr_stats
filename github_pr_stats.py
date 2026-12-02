@@ -10,7 +10,7 @@ import os
 import argparse
 import sys
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List
 import github
 from github import Github, GithubException
 from github.PullRequest import PullRequest
@@ -103,7 +103,7 @@ def get_repos(g: Github, org_name: str) -> List[Repository]:
         org = g.get_organization(org_name)
         return list(org.get_repos(type='all'))  # 'all' includes private repos
     except GithubException as e:
-        print(f"Error accessing organization {org_name}: {e}")
+        print(f"Error accessing organization {org_name}: {e}", file=sys.stderr)
         return []
 
 def analyze_prs(repos: List[Repository], start_date: datetime, end_date: datetime = None, quiet: bool = False) -> Dict[str, PRStats]:
@@ -247,23 +247,21 @@ def display_stats(stats: Dict[str, PRStats], start_date: datetime, end_date: dat
     print(f"{'TOTAL':<20} {'':<8} {'':<8} {'':<8} {total_lines:<12} {avg_lines:<12}")
 
 
-def get_github_instance() -> Optional[Github]:
+def get_github_instance() -> Github:
     """
     Create GitHub instance using token from .env file.
     """
     token = os.getenv('GITHUB_TOKEN')
     if not token:
-        print("Error: GITHUB_TOKEN not found in environment or .env file")
-        print("Please copy .env.example to .env and set your GitHub token")
-        print("You can generate a token at: https://github.com/settings/tokens")
-        print("Required scopes: repo, read:org")
-        return None
+        sys.exit("Error: GITHUB_TOKEN not found in environment or .env file\n"
+                 "Please copy .env.example to .env and set your GitHub token\n"
+                 "You can generate a token at: https://github.com/settings/tokens\n"
+                 "Required scopes: repo, read:org")
 
     try:
         return Github(auth=github.Auth.Token(token))
     except Exception as e:
-        print(f"Error authenticating with GitHub: {e}")
-        return None
+        sys.exit(f"Error authenticating with GitHub: {e}")
 
 
 def main():
@@ -272,9 +270,6 @@ def main():
 
     try:
         g = get_github_instance()
-        if not g:
-            print("Failed to authenticate with GitHub")
-            return
 
         # Determine date range for analysis
         end_date = None
@@ -310,8 +305,7 @@ def main():
             print("\nFetching repositories...")
         repos = get_repos(g, args.org_name)
         if not repos:
-            print("No repositories found or error accessing organization.")
-            return
+            sys.exit("No repositories found or error accessing organization.")
 
         if not args.quiet:
             print(f"Found {len(repos)} repositories")
@@ -323,9 +317,9 @@ def main():
         display_stats(stats, start_date, end_date, len(repos), args.quiet)
 
     except GithubException as e:
-        print(f"GitHub API error: {e}")
+        sys.exit(f"GitHub API error: {e}")
     except Exception as e:
-        print(f"An unexpected error occurred: {e}")
+        sys.exit(f"An unexpected error occurred: {e}")
     finally:
         if 'g' in locals():
             g.close()
